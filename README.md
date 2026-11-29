@@ -1,14 +1,15 @@
-# Not Defteri (Spring Boot)
+# Platin Kupa Takipçisi (Spring Boot)
 
-Notlari dosya tabanli H2 veritabanina kaydeden ve listeleyen ornek uygulama.
+Oyunlardaki kupa ilerlemesini dosya tabanlı H2 veritabanında tutar, yüzdeyi ve
+"sıradaki en kolay platin"i (kalan kupa x zorluk) hesaplar.
 
 ## Gereksinim
 JDK 25. Maven kurmaya gerek yok (Maven Wrapper projede).
 
-## Calistirma
+## Çalıştırma
 Windows: `.\mvnw.cmd spring-boot:run`  
 Linux/macOS: `./mvnw spring-boot:run`
 
-- Arayuz: http://localhost:8080
-- API: GET/POST http://localhost:8080/api/notes, DELETE /api/notes/{id}
-- H2 konsolu: http://localhost:8080/h2-console (JDBC URL: jdbc:h2:file:./data/notdb, kullanici: sa)
+- Arayüz: http://localhost:8080
+- API: GET/POST /api/games, POST /api/games/{id}/earn?count=1, GET /api/games/next, GET /api/games/stats, DELETE /api/games/{id}
+- H2 konsolu: http://localhost:8080/h2-console (JDBC URL: jdbc:h2:file:./data/kupadb, kullanıcı: sa)

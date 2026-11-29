@@ -1,4 +1,4 @@
-package com.denizacar.notdefteri;
+package com.denizacar.platin;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -6,8 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class SpringbootOdevApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(SpringbootOdevApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(SpringbootOdevApplication.class, args);
+    }
 }

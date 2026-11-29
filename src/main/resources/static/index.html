@@ -3,56 +3,91 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Not Defteri</title>
+<title>Platin Kupa Takipçisi</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; }
-  input, textarea { width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 8px; font: inherit; }
-  button { padding: 8px 16px; cursor: pointer; }
-  li { border: 1px solid #ccc; border-radius: 6px; padding: 12px; margin-bottom: 8px; list-style: none; }
-  ul { padding: 0; }
-  small { color: #666; display: block; margin: 4px 0 8px; }
+  body { font-family: system-ui, sans-serif; background:#12141c; color:#eef0f6; max-width:720px; margin:24px auto; padding:0 16px; }
+  .box { background:#1d2030; border:1px solid #2f3450; border-radius:10px; padding:14px; margin-bottom:12px; }
+  .next { border-color:#8fd3ff; }
+  .done { border-color:#cfd8e3; background:#272c40; }
+  .bar { height:10px; background:#333955; border-radius:5px; overflow:hidden; margin:8px 0; }
+  .bar div { height:100%; background:linear-gradient(90deg,#5aa9ff,#c9f0ff); }
+  input { padding:8px; border-radius:6px; border:1px solid #444a6a; background:#12141c; color:inherit; margin:0 6px 6px 0; }
+  button { padding:7px 14px; border-radius:6px; border:0; background:#3d6fd9; color:#fff; cursor:pointer; margin:4px 6px 0 0; }
+  button.del { background:#4a4f68; }
+  #error { color:#ff8d8d; min-height:1.2em; }
+  small { color:#a7adc6; }
 </style>
 </head>
 <body>
-<h1>Not Defteri</h1>
-<form id="form">
-  <input id="title" placeholder="Başlık" maxlength="100" required>
-  <textarea id="content" placeholder="İçerik" maxlength="1000" rows="3"></textarea>
-  <button type="submit">Kaydet</button>
+<h1>🏆 Platin Kupa Takipçisi</h1>
+<div class="box" id="stats"></div>
+<div class="box next" id="next"></div>
+<form id="form" class="box">
+  <input id="title" placeholder="Oyun adı" maxlength="100" required>
+  <input id="total" type="number" min="1" max="200" placeholder="Toplam kupa" required>
+  <input id="earned" type="number" min="0" placeholder="Kazanılan" required>
+  <input id="difficulty" type="number" min="1" max="10" placeholder="Zorluk 1-10" required>
+  <button type="submit">Oyun ekle</button>
+  <div id="error"></div>
 </form>
-<h2>Kayıtlı Notlar</h2>
-<ul id="list"></ul>
+<div id="list"></div>
 <script>
-const list = document.getElementById('list');
+const $ = id => document.getElementById(id);
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;   // textContent: XSS'e karşı güvenli
+  if (cls) e.className = cls;
+  return e;
+}
+
+async function call(url, options) {
+  const res = await fetch(url, options);
+  const messages = { 400: 'Geçersiz değer: kazanılan kupa toplamı aşamaz.', 409: 'Bu oyun zaten kayıtlı.' };
+  $('error').textContent = res.ok ? '' : (messages[res.status] || 'Hata: ' + res.status);
+  await load();
+  return res.ok;
+}
 
 async function load() {
-  const notes = await (await fetch('/api/notes')).json();
-  list.replaceChildren(...notes.map(n => {
-    const li = document.createElement('li');
-    const title = document.createElement('strong');
-    title.textContent = '#' + n.id + ' ' + n.title;   // textContent: XSS'e karsi guvenli
-    const info = document.createElement('small');
-    info.textContent = new Date(n.createdAt).toLocaleString('tr-TR');
-    const text = document.createElement('p');
-    text.textContent = n.content;
-    const del = document.createElement('button');
-    del.textContent = 'Sil';
-    del.onclick = async () => { await fetch('/api/notes/' + n.id, { method: 'DELETE' }); load(); };
-    li.append(title, info, text, del);
-    return li;
+  const games = await (await fetch('/api/games')).json();
+  const s = await (await fetch('/api/games/stats')).json();
+  $('stats').textContent = `Oyun: ${s.games}  ·  Platin: ${s.platinums}  ·  Kupa: ${s.earnedTrophies}/${s.totalTrophies}`;
+  const res = await fetch('/api/games/next');
+  const n = res.status === 200 ? await res.json() : null;
+  $('next').textContent = n
+    ? `🎯 Sıradaki en kolay platin: ${n.title} (${n.remaining} kupa kaldı, zorluk ${n.difficulty}/10)`
+    : 'Hedef yok: yeni bir oyun ekle.';
+  $('list').replaceChildren(...games.map(g => {
+    const box = el('div', undefined, g.platinum ? 'box done' : 'box');
+    const bar = el('div', undefined, 'bar');
+    const fill = el('div');
+    fill.style.width = g.percent + '%';
+    bar.append(fill);
+    box.append(el('strong', (g.platinum ? '🏆 ' : '') + g.title), bar,
+      el('small', `%${g.percent} · ${g.earnedTrophies}/${g.totalTrophies} kupa · zorluk ${g.difficulty}/10`),
+      el('br'));
+    if (!g.platinum) {
+      const plus = el('button', '+1 kupa');
+      plus.onclick = () => call(`/api/games/${g.id}/earn`, { method: 'POST' });
+      box.append(plus);
+    }
+    const del = el('button', 'Sil', 'del');
+    del.onclick = () => call('/api/games/' + g.id, { method: 'DELETE' });
+    box.append(del);
+    return box;
   }));
 }
 
-document.getElementById('form').onsubmit = async e => {
+$('form').onsubmit = async e => {
   e.preventDefault();
-  await fetch('/api/notes', {
+  const ok = await call('/api/games', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: document.getElementById('title').value,
-                           content: document.getElementById('content').value })
+    body: JSON.stringify({ title: $('title').value, totalTrophies: +$('total').value,
+      earnedTrophies: +$('earned').value, difficulty: +$('difficulty').value })
   });
-  e.target.reset();
-  load();
+  if (ok) e.target.reset();
 };
 
 load();
