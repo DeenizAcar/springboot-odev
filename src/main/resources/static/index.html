@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not Defteri</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 8px; font: inherit; }
+  button { padding: 8px 16px; cursor: pointer; }
+  li { border: 1px solid #ccc; border-radius: 6px; padding: 12px; margin-bottom: 8px; list-style: none; }
+  ul { padding: 0; }
+  small { color: #666; display: block; margin: 4px 0 8px; }
+</style>
+</head>
+<body>
+<h1>Not Defteri</h1>
+<form id="form">
+  <input id="title" placeholder="Başlık" maxlength="100" required>
+  <textarea id="content" placeholder="İçerik" maxlength="1000" rows="3"></textarea>
+  <button type="submit">Kaydet</button>
+</form>
+<h2>Kayıtlı Notlar</h2>
+<ul id="list"></ul>
+<script>
+const list = document.getElementById('list');
+
+async function load() {
+  const notes = await (await fetch('/api/notes')).json();
+  list.replaceChildren(...notes.map(n => {
+    const li = document.createElement('li');
+    const title = document.createElement('strong');
+    title.textContent = '#' + n.id + ' ' + n.title;   // textContent: XSS'e karsi guvenli
+    const info = document.createElement('small');
+    info.textContent = new Date(n.createdAt).toLocaleString('tr-TR');
+    const text = document.createElement('p');
+    text.textContent = n.content;
+    const del = document.createElement('button');
+    del.textContent = 'Sil';
+    del.onclick = async () => { await fetch('/api/notes/' + n.id, { method: 'DELETE' }); load(); };
+    li.append(title, info, text, del);
+    return li;
+  }));
+}
+
+document.getElementById('form').onsubmit = async e => {
+  e.preventDefault();
+  await fetch('/api/notes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: document.getElementById('title').value,
+                           content: document.getElementById('content').value })
+  });
+  e.target.reset();
+  load();
+};
+
+load();
+</script>
+</body>
+</html>
